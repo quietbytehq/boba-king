@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Boba King
+Comment=Climb the Sunset Banana Factory and rescue Madhu!
+Exec=boba-king
+Icon=boba-king
+Terminal=false
+Type=Application
+Categories=Game;ArcadeGame;

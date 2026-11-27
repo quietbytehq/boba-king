@@ -1,0 +1,83 @@
+Boba King
+Copyright 2026 Quiet Byte
+
+This project is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Asset credits
+-------------
+- Character art (Boba King, Nugget, Madhu in cage, from v0.2.0 Wajo,
+  Monee and Pacheki, from v0.3.0 Sprocket the Squirrel, and from
+  v0.4.0 the Wrench Monkey) and the
+  factory background:
+  AI-generated illustrations created for this project (2026-11-24,
+  Sprocket and the Wrench Monkey 2026-11-25), processed
+  locally (green-screen removal with tools/make_assets.py).
+- Prop icons (barrel, banana, hammer, hearts, gears, toy cog, bolt, wrench, saw): drawn
+  programmatically with Python/PIL by the project author (tools/make_assets.py).
+- Music: "Tropical Loop" by wipics, from OpenGameArt.org
+  (https://opengameart.org/node/100222), licensed CC0 / public domain.
+  Stereo 44.1 kHz, 17.83 s, looped in full (assets/audio/music_main.ogg,
+  converted from the original WAV). No attribution is required under
+  CC0; the credit is given anyway, with thanks.
+- Sound effects (jump, banana, smash, hurt, roar, clear jingle, stinger,
+  blip) and the retired v0.1.0-v0.4.0 music loop (music_start, no longer
+  played): synthesised from scratch with Python (tools/make_audio.py).
+  No samples are used in them.
+- Nugget walk-cycle frames (v0.5.0): AI-generated sprite sheet created
+  for this project (2026-11-25), sliced into 5 frames and cleaned
+  locally (tools/make_assets.py).
+- Boba King run-cycle frames (v0.6.0): AI-generated sprite sheet created
+  for this project (2026-11-26), sliced into 4 frames and cleaned
+  locally (tools/make_assets.py:boba_run_frames). The chest thump sound
+  (sfx_thump) is synthesised with tools/make_audio.py like the other
+  effects.
+- Boba King chest-beat poses (v0.6.2): four AI-generated single-pose
+  illustrations created for this project (2026-11-26), green-screen
+  keyed and normalised onto the shared Boba canvas locally
+  (tools/make_assets.py:boba_normalize). They replace the procedural
+  scale animation used for the beat in v0.6.0–v0.6.1.
+- Boba King stand pose (v0.8.0): AI-generated single-pose illustration
+  created for this project (2026-11-26) — Boba gripping Madhu's cage,
+  the baby robot monkey visible inside — green-screen keyed and
+  normalised onto the shared Boba canvas locally
+  (tools/make_assets.py:boba_normalize). It replaces the v0.6.2 stand
+  pose in the stages; the story panels keep the earlier art.
+- Start-screen key art (v0.7.0): AI-generated poster illustration
+  created for this project (2026-11-26), chosen by the project owner
+  from three options; used as the static start-screen artwork
+  (assets/sprites/start_art.png, full composition, cover-fit in code).
+- Nugget jump poses (v0.7.0): two AI-generated single-pose
+  illustrations (jump rise / fall) created for this project
+  (2026-11-26), green-screen keyed locally (tools/make_assets.py).
+- Cheeseburger pickup icon (v0.7.0): AI-generated illustration created
+  for this project (2026-11-26), flood-keyed locally so its lettuce
+  survives the green screen (tools/make_assets.py). It replaces the
+  PIL-drawn banana as the collectible; the banana icon remains in use
+  as conveyor-belt cargo art.
+- Story comic pages (v1.0.0): two AI-generated comic pages created
+  for this project (2026-11-27), hand-lettered locally with the
+  project's Fredoka font build; used as-is in game
+  (assets/sprites/story_page1.png, story_page2.png).
+- Stage backdrops (v1.0.0): eight AI-generated environment
+  illustrations created for this project (2026-11-27) — harbour,
+  pipeworks, highway, power plant, kitchen, jungle, construction,
+  fortress — resized to 1280x720 locally, each with a gaussian-0.9
+  soft variant like the factory scenery (assets/backgrounds/).
+- Boss sprites (v1.0.0): seven AI-generated single-pose illustrations
+  created for this project (2026-11-27) — Pincha the Coconut Crab,
+  Pipe Python, Buggy the Conveyor Beetle, Sparky the Welder Sparrow,
+  Grease Blob, Forklift Mole, and Madhu free of her cage —
+  green-screen keyed locally (border flood-fill where the character
+  itself is green). Golu the Guard Gorilla reuses Boba King's
+  normalised texture set, scaled.
+- The Stage 1 helicopter (v1.0.0) is drawn in code from primitives
+  (scripts/stage1.gd, HeliDrawer) — no image asset.
+- Fonts (assets/fonts/, added v0.6.1, via Google Fonts):
+  "Luckiest Guy" by Astigmatic — Apache License 2.0
+  (LICENSE-LuckiestGuy.txt), used for story/hint headlines.
+  "Fredoka" by The Fredoka Project Authors — SIL Open Font License
+  1.1 (OFL-Fredoka.txt), used for story/hint captions.
+- Engine: Godot Engine (MIT License), https://godotengine.org
+
+Boba King, Nugget, Madhu, Wajo, Monee, Sprocket, the Wrench Monkeys, Pincha, the Pipe Python, Buggy, Sparky, the Grease Blob, Golu and the Forklift Mole are original characters. This game contains no
+third-party game characters, costumes, level designs or trademarks.

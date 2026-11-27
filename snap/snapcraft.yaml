@@ -1,0 +1,27 @@
+name: boba-king
+version: "1.0.0"
+summary: A barrel-dodging factory climb — rescue Madhu from Boba King!
+description: |
+  Boba King is a vibrant 2D arcade platformer. Play Nugget, a brave little
+  mechanic climbing the Sunset Banana Factory: dodge rolling barrels,
+  collect cheeseburgers, grab the hammer, and reach Madhu's cage at the top.
+grade: devel
+confinement: strict
+base: core24
+
+apps:
+  boba-king:
+    command: boba-king
+    plugs: [opengl, audio-playback, wayland, x11, desktop, joystick]
+    extensions: [gnome]
+
+parts:
+  game:
+    plugin: nil
+    source: .
+    build-packages: [wget, unzip]
+    override-build: |
+      # Godot export happens in CI with templates installed; see tools/build-linux.sh
+      mkdir -p $CRAFT_PART_INSTALL/opt/boba-king
+      cp -r project.godot scenes scripts assets $CRAFT_PART_INSTALL/opt/boba-king/ || true
+      craftctl default
