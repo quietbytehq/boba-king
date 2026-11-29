@@ -32,17 +32,17 @@ func _ready() -> void:
 	_page_sprite.name = "StoryPage"
 	_page_sprite.centered = false
 	add_child(_page_sprite)
-	_counter = Game.display_label("", 20, Color(1.0, 0.85, 0.35))
+	_counter = Game.chunky_label("", 20, Color(1.0, 0.85, 0.35))
 	_counter.name = "StoryCounter"
 	_counter.position = Vector2(24, 14)
 	add_child(_counter)
-	_prompt = Game.display_label("PRESS ANY KEY ▸", 20, Color(1.0, 0.85, 0.35))
+	_prompt = Game.chunky_label("PRESS ANY KEY ▸", 20, Color(1.0, 0.85, 0.35))
 	_prompt.name = "PressAnyKey"
 	_prompt.position = Vector2(1010, 678)
 	_prompt.size = Vector2(246, 28)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_prompt)
-	var skip := Game.display_label("ESC / SKIP ▸", 18, Color(1.0, 0.85, 0.35))
+	var skip := Game.chunky_label("ESC / SKIP ▸", 18, Color(1.0, 0.85, 0.35))
 	skip.position = Vector2(24, 678)
 	add_child(skip)
 	_show_page(0)

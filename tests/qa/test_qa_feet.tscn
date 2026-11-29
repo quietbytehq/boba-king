@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://qafeetprobe01"]
+
+[ext_resource type="Script" path="res://tests/qa/test_qa_feet.gd" id="1"]
+
+[node name="QaFeet" type="Node"]
+script = ExtResource("1")

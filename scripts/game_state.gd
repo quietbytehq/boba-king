@@ -1,8 +1,9 @@
 extends Node
 ## Autoload "Game": input setup, high score, shared audio helpers.
 ## v0.6.1: also owns the music on/off setting (Music audio bus, M key,
-## on-screen buttons, persisted), the story fonts (Luckiest Guy display
-## + Fredoka captions) and the music toast.
+## on-screen buttons, persisted), the shared fonts and the music toast.
+## v1.0.1: the font pairing is now Cinzel Decorative (display) +
+## Manrope (UI/captions), replacing Luckiest Guy + Fredoka.
 
 signal music_toggled(enabled: bool)
 
@@ -33,6 +34,12 @@ func _setup_input() -> void:
 	_add_key_action("move_down", [KEY_DOWN, KEY_S])
 	_add_key_action("jump", [KEY_SPACE, KEY_W, KEY_UP])
 	_add_key_action("pause_game", [KEY_ESCAPE, KEY_P])
+	# v1.0.2: Thor-style hammer throw (X / J / gamepad X). The left
+	# mouse button throws too, but it is handled per-stage in
+	# _unhandled_input so clicks on HUD buttons (consumed by the
+	# GUI first) never throw by accident.
+	_add_key_action("throw_hammer", [KEY_X, KEY_J])
+	_add_joy("throw_hammer", JOY_BUTTON_X)
 	# Joypad: d-pad + left stick + bottom button jump
 	_add_joy("move_left", JOY_BUTTON_DPAD_LEFT)
 	_add_joy("move_right", JOY_BUTTON_DPAD_RIGHT)
@@ -128,23 +135,28 @@ func _input(event: InputEvent) -> void:
 	# M toggles the music anywhere. Handled here (in _input, before the
 	# scenes' _unhandled_input) so M never doubles as "any key" on the
 	# start screen / story / clear overlays.
-	if event is InputEventKey and event.pressed and not event.echo \
-			and (event as InputEventKey).physical_keycode == KEY_M:
-		toggle_music()
-		get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k := (event as InputEventKey).physical_keycode
+		if k == KEY_M:
+			toggle_music()
+			get_viewport().set_input_as_handled()
+
+func _ensure_toast_layer() -> void:
+	if _toast_layer != null:
+		return
+	_toast_layer = CanvasLayer.new()
+	_toast_layer.layer = 120
+	_toast_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_toast_layer)
+	_toast_label = chunky_label("", 30, Color(1, 0.9, 0.5))
+	_toast_label.process_mode = Node.PROCESS_MODE_ALWAYS
+	_toast_label.position = Vector2(440, 16)
+	_toast_label.size = Vector2(400, 46)
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_layer.add_child(_toast_label)
 
 func _show_music_toast() -> void:
-	if _toast_layer == null:
-		_toast_layer = CanvasLayer.new()
-		_toast_layer.layer = 120
-		_toast_layer.process_mode = Node.PROCESS_MODE_ALWAYS
-		add_child(_toast_layer)
-		_toast_label = chunky_label("", 30, Color(1, 0.9, 0.5))
-		_toast_label.process_mode = Node.PROCESS_MODE_ALWAYS
-		_toast_label.position = Vector2(440, 16)
-		_toast_label.size = Vector2(400, 46)
-		_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_toast_layer.add_child(_toast_label)
+	_ensure_toast_layer()
 	_toast_label.text = "MUSIC ON" if music_enabled else "MUSIC OFF"
 	_toast_label.modulate.a = 1.0
 	var tw := _toast_label.create_tween()
@@ -197,29 +209,61 @@ func make_music_button() -> Button:
 	b.pressed.connect(func() -> void: toggle_music())
 	return b
 
-# ---------------- v0.6.1: story fonts ----------------
+# ---------------- v1.0.1: shared fonts ----------------
+## Display: Cinzel Decorative Bold (Natanael Gama, OFL 1.1) — an
+## engraved, all-capitals Roman face for titles and headings.
+## UI/captions: Manrope (The Manrope Project Authors, OFL 1.1), a
+## geometric sans — static Bold/SemiBold instances cut from the
+## upstream variable font (see ui_font for why). Both typefaces
+## come from Google Fonts (see NOTICE).
 
 static var _display_font: Font = null
 static var _caption_font: Font = null
+static var _ui_font: Font = null
 
 static func display_font() -> Font:
-	## Luckiest Guy (Astigmatic, Apache License 2.0) — chunky display
-	## face for headlines. Source: Google Fonts (see NOTICE).
+	## Cinzel Decorative Bold with a touch of letterspacing, for the
+	## game title, stage/boss names and major overlay headings.
 	if _display_font == null:
-		_display_font = load("res://assets/fonts/LuckiestGuy-Regular.ttf") as Font
-	return _display_font
-
-static func caption_font() -> Font:
-	## Fredoka (SIL Open Font License 1.1) variable font, used at a
-	## semi-bold weight — rounded, readable caption face.
-	## v0.8.0: +1 px glyph spacing for a cleaner, more "printed" look
-	## at the smaller caption size the story now uses.
-	if _caption_font == null:
-		var base := load("res://assets/fonts/Fredoka.ttf") as FontFile
+		var base := load("res://assets/fonts/CinzelDecorative-Bold.ttf") as FontFile
 		if base != null:
 			var fv := FontVariation.new()
 			fv.base_font = base
-			fv.variation_opentype = {StringName("wght"): 560}
+			fv.spacing_glyph = 2
+			_display_font = fv
+		else:
+			_display_font = base
+	return _display_font
+
+static func ui_font() -> Font:
+	## Manrope Bold with +1 px glyph spacing — the HUD, labels,
+	## buttons and overlay body text face. A STATIC instance is
+	## bundled (Manrope-Bold.ttf): the upstream variable font's
+	## default instance is ExtraLight (wght 200) and Godot 4.3 does
+	## not apply FontVariation weight overrides to it, which
+	## rendered all UI text hairline-thin. The static instances
+	## (Bold 700 / SemiBold 600) were cut from that variable font
+	## with fontTools and render exactly as named.
+	if _ui_font == null:
+		var base := load("res://assets/fonts/Manrope-Bold.ttf") as FontFile
+		if base != null:
+			var fv := FontVariation.new()
+			fv.base_font = base
+			fv.spacing_glyph = 1
+			_ui_font = fv
+		else:
+			_ui_font = base
+	return _ui_font
+
+static func caption_font() -> Font:
+	## Manrope SemiBold (static instance, see ui_font) — captions,
+	## prompts and fine print (the start screen's PRESS ANY KEY,
+	## story-screen hints, toasts).
+	if _caption_font == null:
+		var base := load("res://assets/fonts/Manrope-SemiBold.ttf") as FontFile
+		if base != null:
+			var fv := FontVariation.new()
+			fv.base_font = base
 			fv.spacing_glyph = 1
 			_caption_font = fv
 		else:
@@ -243,9 +287,9 @@ static func display_label(text: String, size: int, color: Color) -> Label:
 	return l
 
 static func caption_settings(size: int) -> LabelSettings:
-	## Caption text style: Fredoka, dark ink on the cream comic box.
-	## v0.8.0: line spacing scales with the (now smaller) font size —
-	## roughly 30% of the size — so multi-line captions breathe.
+	## Caption text style: Manrope, dark ink on the cream comic box.
+	## Line spacing scales with the font size — roughly 30% of the
+	## size — so multi-line captions breathe.
 	var s := LabelSettings.new()
 	s.font = caption_font()
 	s.font_size = size
@@ -266,9 +310,13 @@ static func comic_box_style() -> StyleBoxFlat:
 	return sb
 
 static func chunky_label(text: String, size: int, color: Color) -> Label:
+	## The UI label style (name kept from the pre-v1.0.1 codebase):
+	## Manrope bold, letterspaced, with a dark outline and soft
+	## shadow so HUD text stays readable on bright scenery.
 	var l := Label.new()
 	l.text = text
 	var s := LabelSettings.new()
+	s.font = ui_font()
 	s.font_size = size
 	s.font_color = color
 	s.outline_size = maxi(4, size / 8)

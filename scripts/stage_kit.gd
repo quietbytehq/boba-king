@@ -35,7 +35,7 @@ static func add_intro_card(parent: Node, stage_num: int, stage_name: String, bos
 	nm.size = Vector2(650, 66)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layer.add_child(nm)
-	var boss := Game.chunky_label("BOSS: %s" % boss_name, 27, Color(1.0, 0.55, 0.45))
+	var boss := Game.display_label("BOSS: %s" % boss_name, 26, Color(1.0, 0.55, 0.45))
 	boss.name = "BossName"
 	boss.position = Vector2(315, 382)
 	boss.size = Vector2(650, 36)

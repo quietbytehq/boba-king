@@ -66,7 +66,7 @@ func _ready() -> void:
 	thanks.size = Vector2(500, 34)
 	thanks.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(thanks)
-	_press = Game.display_label("PRESS ANY KEY", 22, Color(1.0, 0.85, 0.35))
+	_press = Game.chunky_label("PRESS ANY KEY", 22, Color(1.0, 0.85, 0.35))
 	_press.position = Vector2(490, 664)
 	_press.size = Vector2(300, 30)
 	_press.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

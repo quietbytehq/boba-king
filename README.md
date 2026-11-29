@@ -13,7 +13,49 @@ and Madhu is finally free. All the way, **Wajo supports Nugget with
 parachute supply drops** — hammers before every boss, hearts when
 he's hurt, burgers when he's not.
 
-## This build (v1.0.0) — the full game
+## This build (v1.0.3) — QA-sweep fixes
+
+Both defects from the v1.0.2 QA bug hunt
+(docs/qa-report-v1.0.2.md), fixed at the root; no gameplay
+changes. Barrels rolling off the end of the ground now leave
+the world at floor level instead of sinking diagonally through
+the corner (their floor support used to end ~36 px before the
+despawn margin), and killing the Stage 2 boss no longer prints
+a one-off engine ERROR (a hit-flash tween lambda outlived the
+freed boss sprite; the restore tween is now armed only on
+non-lethal hits — same guard applied to the journey bosses'
+hit flash). The QA probe tests moved to tests/qa/ so
+tools/test.sh runs only the real suite.
+
+## Previous build (v1.0.2) — Stage 11 fix + hammer throw
+
+- **BUG FIX — Stage 11's Boba King actually attacks now.** His
+  thrown barrels used to tunnel through every floor and out of
+  the world (a falling barrel could only land inside a ~3 px
+  window in the barrel physics), so the final fight had no
+  projectiles at all. Barrels now land with a swept check: his
+  aimed double barrels roll at you, and the low-HP **barrel rain**
+  falls as designed. Contact damage verified too.
+- **NEW — Thor-style hammer throw.** While the hammer is up,
+  press **X** or **J** (or **left-click**) to throw it: it spins
+  in your facing direction for ~320 px, then homes back to you
+  and is caught, ready to throw again. It damages exactly what
+  contact hammer damage damages — barrels, projectiles, bosses —
+  once per pass, so it can hit on the way out AND on the way
+  back. The hammer timer keeps ticking; if it expires mid-flight
+  the hammer completes its return and vanishes on arrival. While
+  it's away, contact smashing is off. Works in all 11 stages.
+  See docs/HOW_TO_PLAY.md.
+
+## Previous build (v1.0.1) — polish pass
+
+Same full game as v1.0.0, polished: **Cinzel Decorative + Manrope**
+fonts throughout (display + UI), the game title drawn in-engine in
+two-tone gold over a textless edit of the poster, a **♪ music
+button in every stage HUD**, and a new jungle soundtrack —
+"Joyful Jungle" by MintoDog (CC0, see NOTICE).
+
+## The full game (v1.0.0)
 
 - **11 stages, one journey:** 1 Burger Factory · 2 Conveyor Floor ·
   3 Foreman's Floor · 4 Harbor Docks · 5 Pipeworks · 6 Highway Depot ·
@@ -59,7 +101,7 @@ he's hurt, burgers when he's not.
 | Move / climb | Arrow keys or WASD | D-pad |
 | Jump | Space (or W / ↑) | A (bottom button) |
 | Pause | Esc or P | — |
-| Music on/off | M (or the ♪ button) | — |
+| Music on/off | M (or the ♪ button — start screen, pause menu and every stage HUD) | — |
 | Skip story | Esc | — |
 
 ## Run it

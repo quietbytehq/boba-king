@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://beukc5jl5q7e3"
-path="res://.godot/imported/LuckiestGuy-Regular.ttf-c4c7b931b81deae8d808cda2d33d2791.fontdata"
+uid="uid://dq2xsrt7pfj6p"
+path="res://.godot/imported/CinzelDecorative-Bold.ttf-1fc9b04be9eaa6675b83556ffc8af182.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/LuckiestGuy-Regular.ttf"
-dest_files=["res://.godot/imported/LuckiestGuy-Regular.ttf-c4c7b931b81deae8d808cda2d33d2791.fontdata"]
+source_file="res://assets/fonts/CinzelDecorative-Bold.ttf"
+dest_files=["res://.godot/imported/CinzelDecorative-Bold.ttf-1fc9b04be9eaa6675b83556ffc8af182.fontdata"]
 
 [params]
 

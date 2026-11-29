@@ -1,4 +1,178 @@
-# HANDOFF — Boba King v1.0.0 (the full ransom-story game: 11 stages, a boss in every stage, Wajo's supply drops, helicopter escape, Madhu freed)
+# HANDOFF — Boba King v1.0.3 (QA-sweep fixes + god mode removed for public release)
+
+## v1.0.3 (2026-11-28)
+
+Workspace only (the parent agent deploys). Fixes both bugs from
+the v1.0.2 QA sweep (docs/qa-report-v1.0.2.md); nothing else
+changed.
+
+- **QA BUG 1 — barrels sank through the ground corner when
+  rolling out of the world** (S1/S4/S11). In `_update_barrels`
+  (journey_stage.gd + stage1/2/3.gd copies) the support search
+  window was ±4 px while the despawn margins are −40 / 1320, so
+  a ground barrel lost support ~36 px early and free-fell
+  diagonally (despawn measured (−25, 776) vs rest y=641). Fix:
+  in the support loop, a platform flush with the world's edge
+  (position.x ≤ 0 or right edge ≥ 1280 — in every stage only the
+  ground, Rect2(0,664,1280,56)) extends its window by 36 px on
+  that side, exactly to the despawn margin; the barrel keeps
+  rolling at rest height and the existing despawn check frees it
+  at floor level. Interior ledges unchanged. Proof:
+  tests/qa/test_qa_barrel_traj.gd before → S4 despawn (−18, 767),
+  S1 (−25, 776), RESULT FAIL; after → both despawn at y=641,
+  max y 641, RESULT PASS. New suite regression test:
+  tests/test_barrel_edge.gd.
+- **QA BUG 2 — engine ERROR on the Stage 2 boss kill.**
+  stage2.gd `_hit_sprocket_boss` armed a 0.22 s flash-restore
+  tween whose lambda captures the boss sprite; the killing hit
+  queue_free()s the sprite immediately, so the lambda fired with
+  a freed capture ("Lambda capture at index 0 was freed"; the
+  is_instance_valid guard inside can't run — captures are
+  validated first). Fix: arm the restore tween only when
+  `int(sk["hp"]) > 0` (boss survived). Identical latent pattern
+  found and fixed in journey_stage.gd `damage_boss` (guard
+  `_boss_hp > 0`) — it never fired there because
+  `_boss_defeated()` keeps the sprite alive through its ~0.9 s
+  fade and Boba's clear keeps the scene 2.8 s, but the killing
+  hit no longer arms a sprite-capturing tween. Checked clean:
+  stage3.gd `_hit_captain` (no flash tween at all) and stage1.gd
+  (no boss hit-flash path). Proof:
+  tests/qa/test_qa_s2_boss_death.gd — boss died at t=7.9 s with
+  NO Lambda ERROR in the following 3 s (before: ERROR printed
+  immediately after the death marker); death/clear/transition
+  covered by the real suite.
+- **Housekeeping:** QA probes moved tests/test_qa_* →
+  tests/qa/ (incl. the two .tscn, whose script paths were
+  updated); tools/test.sh's glob (tests/test_*.gd, non-recursive)
+  now runs only the real suite. QA report stays at
+  docs/qa-report-v1.0.2.md.
+- Version 1.0.3 synced: project.godot, snap/snapcraft.yaml,
+  start footer, CHANGELOG, README, HANDOFF, CHECKPOINT,
+  docs/HOW_TO_PLAY.md.
+- **God mode REMOVED for the public release (DONE).** The
+  TEMP DEV FEATURE added in v1.0.1 (see the v1.0.1 section
+  below, kept as history) has been removed completely: flag,
+  F9/G toggle, `god_mode_toggled` signal and toast in
+  game_state.gd; the `_hurt_player` skip, pit-fall rescue to
+  `_last_safe_pos` (tracking + var removed) and the HUD
+  "GOD MODE" tag in stage1/2/3.gd and journey_stage.gd.
+  Pre-god-mode behaviour restored exactly (hit = −1 heart;
+  pit = fixed spawn (110, 620) / per-stage `spawn` + −1 life).
+  tests/test_god_mode.gd retired to _to_delete/;
+  tests/test_barrel_edge.gd now keeps the player safe with a
+  long `_invuln` instead of the flag. Verified: grep for
+  god_mode over scripts/ + scenes/ + project.godot is empty;
+  full suite passes.
+
+## v1.0.2 (2026-11-28)
+
+Playtest-driven build. Workspace only (the parent agent deploys).
+
+- **Stage 11 bug — root cause**: `_update_barrels` in
+  scripts/journey_stage.gd (and the parallel copies in
+  stage1/2/3.gd). A falling barrel only landed when a physics
+  frame STARTED with its centre inside a ~3 px window
+  (`pos.y >= support - 1` while `support` required
+  `pos.y <= top + 2`). Boss throws spawn ~100 px above the
+  platform and fall 7–13 px/frame, stepping over the window on
+  EVERY floor — the barrels fell through the world and were
+  freed at y > 780. So Boba's double barrels and barrel rain
+  (and Golu's mini-barrels in Stage 9) never existed long enough
+  to be seen. Fix: swept landing in the fall branch — after
+  integrating, crossing the rest height lands the barrel
+  (`pos.y = support; vy = 0`). No spawner changes. Contact
+  damage was audited and works (framework `_boss_contact_active`
+  + per-boss resolution; Stage 11 uses the common rule).
+  Proof: tests/test_stage11_boba_attacks.gd on the real scene +
+  docs/screenshots/stage11-barrels.png.
+- **Hammer throw**: implemented identically in
+  journey_stage.gd, stage1.gd, stage2.gd, stage3.gd
+  (`_throw_hammer` / `_update_hammer_fly` /
+  `_hammer_fly_check_hits`, consts HAMMER_FLY_SPEED 660 /
+  HAMMER_FLY_RANGE 320). Input: InputMap action `throw_hammer`
+  registered in game_state.gd `_setup_input` (keys X + J,
+  joypad X); left mouse click handled per-stage in
+  `_unhandled_input` (GUI clicks on the ♪ button are consumed
+  before they can reach it). Flight: horizontal spin in the
+  facing direction (`_facing`, tracked wherever the hero sprite
+  flips), range flip at 320 px, then homing `move_toward`
+  Nugget's CURRENT centre; arrival < 24 px = caught (or, if the
+  hammer timer expired mid-flight, the sprite is freed on
+  arrival with no catch — `_hammer_time` alone gates re-throw).
+  Damage mirrors each stage's contact rules via per-pass hit
+  sets (instance ids + "boss"), reset at the range flip; the
+  boss's own vulnerability windows / hit cooldowns still apply,
+  and the Python's exposed-only window and the Mole's stun
+  window therefore gate thrown hits exactly like contact hits.
+  Contact smashing is gated by `_hammer_held()` (hammer time
+  left AND no flight) at every former `_hammer_time > 0` contact
+  site, so nothing can be smashed by touch while the hammer is
+  away; held smashing is otherwise unchanged. Proof:
+  tests/test_hammer_throw.gd + docs/screenshots/hammer-throw.png
+  and hammer-return.png.
+- God mode (F9/G, TEMP DEV FEATURE) untouched.
+
+## v1.0.1 (2026-11-28)
+
+Owner-requested polish after the first v1.0.0 playtest. Built in
+the workspace only (the parent agent deploys). No gameplay changes.
+
+- **Fonts**: Cinzel Decorative Bold (display) + Manrope (UI Bold /
+  captions SemiBold), both OFL 1.1 in assets/fonts/ with licences.
+  Manrope ships as STATIC instances cut from the upstream variable
+  font with fontTools: the variable font's default instance is
+  ExtraLight (wght 200) and Godot 4.3 did not apply the
+  FontVariation weight override, so UI text first rendered
+  hairline-thin — caught on the start-screen screenshot, fixed
+  with the statics (variable master retired alongside the old
+  fonts in _to_delete/v1.0.1-retired/). Game.display_font() = Cinzel (title, intro cards,
+  boss names, ending headline, overlay headings via display_label);
+  Game.chunky_label() now carries the Manrope UI style (HUD,
+  prompts, pause body, story hints, footer, toasts);
+  Game.caption_font() = Manrope captions. Luckiest Guy + Fredoka
+  retired to _to_delete/v1.0.1-retired/ (NOTICE updated; the story
+  comic pages keep their original Fredoka lettering — they are
+  finished artwork).
+- **Title**: assets/sprites/start_art_clean.png (textless edit of
+  the poster; painted title + ribbon removed, area repainted as
+  sky/dome/gears). start_screen.gd draws "BOBA KING" in-engine
+  (GameTitle: two stacked Cinzel labels, bright gold clipped to the
+  top ~52% over deep gold). Old start_art.png retired alongside.
+- **HUD music button**: Game.make_music_button() added to the HUD
+  of all 11 stages at (1050, 4) — left of the STAGE label — in
+  stage1/2/3.gd _build_hud() and journey_stage.gd _build_hud().
+  Same persisted setting/bus as M key and the start/pause buttons;
+  works unpaused. tests/test_music.gd extended (steps 3–4) to
+  click the Stage 1 HUD button both ways.
+- **Music**: assets/audio/music_main.ogg is now "Joyful Jungle"
+  by MintoDog (OpenGameArt, CC0, 140 BPM, 85.7 s stereo, author's
+  OGG, looped in full). Old "Tropical Loop" archived at
+  _to_delete/v1.0.1-retired/music_main-tropical-loop.ogg. NOTICE,
+  README and snap/STORE_LISTING.md credits updated.
+- **Logo**: Faisal chose the game logo (a grinning Boba head,
+  gold crown, orange collar; supplied by the publisher, masters
+  in ~/workspace/boba-king-logos/final/). Wired in:
+  assets/icons/app_icon.png (1024) is project.godot's
+  application/config/icon; snap/gui/icon.png and
+  snap/gui/boba-king.png hold the 512 (182 kB, under the snap
+  limit) matching Icon=boba-king in both .desktop files. NOTE:
+  assets/icons/golden_gear.png was NOT retired to _to_delete —
+  only its app-icon role ended; stages 1–3 load it as a
+  decorative gear prop (_add_gear), so the file stays.
+- **TEMP DEV FEATURE — REMOVED in the v1.0.3 public-release
+  pass (see the v1.0.3 section at the top); this note is kept
+  as history**: god mode (Faisal's glitch-hunting aid). F9 (or G)
+  toggles `Game.god_mode` (scripts/game_state.gd, marked block;
+  default OFF every launch, never persisted). Stage scripts check
+  the flag in _hurt_player (no damage/knockback/death) and in the
+  pit branch (rescue to `_last_safe_pos`, tracked every grounded
+  frame, instead of the fixed spawn + lost life). HUD: a gold
+  "GOD MODE" tag under the hearts in all 11 stages (via
+  journey_stage.gd + stage1/2/3.gd _build_hud), driven by the
+  Game.god_mode_toggled signal; toast on toggle via Game's toast
+  layer. Removal = delete the marked blocks (search "TEMP DEV
+  FEATURE") in game_state.gd, stage1/2/3.gd, journey_stage.gd and
+  tests/test_god_mode.gd.
 
 ## v1.0.0 (2026-11-27)
 

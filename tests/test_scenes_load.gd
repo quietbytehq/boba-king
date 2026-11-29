@@ -41,17 +41,25 @@ func _process(_delta: float) -> bool:
 	elif _step == 1 and (root.find_child("StartArt", true, false) != null or _expired(10.0)):
 		# v0.7.0: the start screen is STATIC key art now ("Art A" was
 		# picked) — the animated cast row, per-letter Title and ribbon
-		# are gone; the art carries the title and the cast. Over it:
-		# the blinking PRESS ANY KEY, the high score and the ♪ button.
+		# are gone. v1.0.1: the art is the TEXTLESS edit
+		# (start_art_clean.png) and the title is drawn in-engine as a
+		# GameTitle node over it. Plus: the blinking PRESS ANY KEY,
+		# the high score and the ♪ button.
 		var art := root.find_child("StartArt", true, false)
 		if art == null or not (art is Sprite2D):
 			push_error("FAIL: start screen StartArt sprite missing")
 			_failed = true
-		elif not (art as Sprite2D).texture.resource_path.ends_with("start_art.png"):
-			push_error("FAIL: StartArt texture is not start_art.png")
+		elif not (art as Sprite2D).texture.resource_path.ends_with("start_art_clean.png"):
+			push_error("FAIL: StartArt texture is not start_art_clean.png")
 			_failed = true
 		else:
-			print("PASS: start screen shows the static start_art.png key art")
+			print("PASS: start screen shows the textless start_art_clean.png key art")
+		var title := root.find_child("GameTitle", true, false)
+		if title == null:
+			push_error("FAIL: in-engine GameTitle missing on the start screen")
+			_failed = true
+		else:
+			print("PASS: in-engine GameTitle present on the start screen")
 			# cover-fit: the sprite must cover the whole 1280x720 screen
 			var spr := art as Sprite2D
 			var dw := float(spr.texture.get_width()) * spr.scale.x

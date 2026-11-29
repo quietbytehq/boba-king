@@ -1,20 +1,21 @@
 extends Node2D
-## Start screen v0.7.0: STATIC key art. "Art A" was picked (the
-## poster) from three generated options and asked for a static screen:
-## the approved artwork fills the screen and carries the BOBA KING
-## title, THE GOLDEN GEAR ribbon and the whole cast in action. Over it
-## only four live elements: the finer slim-gold PRESS ANY KEY with the
-## smooth sine fade blink (bottom band, on a subtle dark pill so it
-## stays readable over the art), the high score, the ♪ music toggle
-## (top-right, v0.6.1 behaviour) and the version footer. The v0.2.0
-## animated cast row, per-letter title, ribbon, clouds, gears and
-## factory backdrop are REMOVED.
+## Start screen: STATIC key art + live elements. The v0.7.0 poster
+## carried the title painted in; v1.0.1 uses a TEXTLESS edit of that
+## poster (start_art_clean.png — the painted "BOBA KING / THE GOLDEN
+## GEAR" lettering was removed and the area repainted as sky, glass
+## dome, gears and girders) and draws the title IN-ENGINE over it:
+## "BOBA KING" in Cinzel Decorative, two-tone gold with a dark
+## outline and soft shadow. No subtitle ribbon — the Golden Gear
+## plot is retired. Live elements: the title, the slim-gold PRESS
+## ANY KEY with the smooth sine fade blink (bottom band, on a subtle
+## dark pill so it stays readable over the art), the high score, the
+## ♪ music toggle (top-right, v0.6.1 behaviour) and the version
+## footer.
 ## Cover-fit: the art is 1920x1280 (3:2), the screen 1280x720 (16:9).
 ## The cover scale (2/3) matches the width exactly and overflows
 ## ~133 px vertically; the crop is biased to the top (offset -10 px =
-## 15 art px) so the lettering (which starts ~38 art px down) and Boba
-## stay fully in frame — the rest of the crop comes off the bottom,
-## underneath the prompt band.
+## 15 art px) so Boba stays fully in frame — the rest of the crop
+## comes off the bottom, underneath the prompt band.
 
 var _press: Label
 var _t: float = 0.0
@@ -23,13 +24,16 @@ var _started: bool = false
 func _ready() -> void:
 	var art := Sprite2D.new()
 	art.name = "StartArt"
-	art.texture = load("res://assets/sprites/start_art.png")
+	art.texture = load("res://assets/sprites/start_art_clean.png")
 	art.centered = false
 	var k := maxf(1280.0 / float(art.texture.get_width()),
 		720.0 / float(art.texture.get_height()))
 	art.scale = Vector2.ONE * k
 	art.position = Vector2(0, -10)
 	add_child(art)
+
+	# v1.0.1: the game title, drawn in-engine over the textless art.
+	add_child(_make_title())
 
 	# high score, centred over a subtle dark pill for legibility
 	var hs_pill := Panel.new()
@@ -48,7 +52,7 @@ func _ready() -> void:
 	hs.z_index = 5
 	add_child(hs)
 
-	# FINER press-any-key: slim elegant gold Fredoka, smooth fade blink,
+	# FINER press-any-key: slim elegant gold Manrope, smooth fade blink,
 	# in the bottom band where it covers no faces (barrels live there).
 	var pill := Panel.new()
 	pill.position = Vector2(428, 640)
@@ -81,7 +85,7 @@ func _ready() -> void:
 	footer.position = Vector2(24, 682)
 	footer.z_index = 5
 	add_child(footer)
-	var ver := Game.chunky_label("v1.0.0", 22, Color(0.9, 0.85, 1.0))
+	var ver := Game.chunky_label("v1.0.3", 22, Color(0.9, 0.85, 1.0))
 	ver.name = "VersionFooter"
 	ver.position = Vector2(1190, 682)
 	ver.z_index = 5
@@ -93,6 +97,36 @@ func _ready() -> void:
 	mb.z_index = 95
 	add_child(mb)
 	Game.play_music(self, "music_main", -5.0)
+
+func _make_title() -> Control:
+	## "BOBA KING" in Cinzel Decorative with a classic two-tone gold
+	## treatment: a deep-gold base label, and an identical bright-gold
+	## label clipped to the top ~52% laid over it, so every letter
+	## reads bright at the top and rich at the bottom. Dark outline +
+	## soft shadow come from Game.display_label's shared style.
+	var root := Control.new()
+	root.name = "GameTitle"
+	root.position = Vector2(40, 12)
+	root.size = Vector2(1200, 186)
+	root.z_index = 5
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var base := Game.display_label("BOBA KING", 148, Color(0.78, 0.50, 0.05))
+	base.size = Vector2(1200, 186)
+	base.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(base)
+	var clip := Control.new()
+	clip.name = "TitleSheen"
+	clip.clip_contents = true
+	clip.size = Vector2(1200, 97)
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(clip)
+	var top := Game.display_label("BOBA KING", 148, Color(1.0, 0.90, 0.48))
+	top.size = Vector2(1200, 186)
+	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.add_child(top)
+	return root
 
 func _process(delta: float) -> void:
 	_t += delta

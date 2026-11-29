@@ -42,6 +42,9 @@ func _ready() -> void:
 		"boba_demo": "res://scenes/stage1.tscn",
 		"boba_floor": "res://scenes/stage1.tscn",
 		"pause": "res://scenes/stage1.tscn",
+		"hammer_throw": "res://scenes/stage1.tscn",
+		"hammer_return": "res://scenes/stage1.tscn",
+		"stage11_barrels": "res://scenes/stage11.tscn",
 	}
 	var scene_path: String = str(paths.get(target, "res://scenes/start_screen.tscn"))
 	if target == "feet_audit":
@@ -200,6 +203,52 @@ func _ready() -> void:
 		var ferr := fimg.get_region(Rect2i(830, 120, 450, 160)).save_png(out)
 		print("SCREENSHOT boba_floor -> ", out, " err=", ferr)
 		get_tree().quit(0 if ferr == OK else 1)
+		return
+	if target == "hammer_throw" or target == "hammer_return":
+		# v1.0.2 proof: Thor-style throw on Stage 1's top platform —
+		# mid-flight shoots ~0.22 s after the throw (hammer ~150 px
+		# out, spinning); return waits for the "back" phase, then
+		# shoots as it homes in on Nugget
+		await get_tree().create_timer(0.5).timeout
+		inst.player.position = Vector2(500, 240)
+		inst.player.velocity = Vector2.ZERO
+		inst.set("_facing", 1.0)
+		inst.set("_hammer_time", 12.0)
+		inst.call("_throw_hammer")
+		if target == "hammer_throw":
+			await get_tree().create_timer(0.22).timeout
+		else:
+			var waited2 := 0.0
+			while waited2 < 3.0 and inst.get("_hammer_fly_phase") != "back":
+				await get_tree().create_timer(0.05).timeout
+				waited2 += 0.05
+			await get_tree().create_timer(0.12).timeout
+		await RenderingServer.frame_post_draw
+		var himg := get_viewport().get_texture().get_image()
+		var herr := himg.save_png(out)
+		print("SCREENSHOT ", target, " -> ", out, " err=", herr,
+			" fly=", (inst.get("_hammer_fly") as Node2D).position if inst.get("_hammer_fly") else Vector2.ZERO,
+			" phase=", inst.get("_hammer_fly_phase"))
+		get_tree().quit(0 if herr == OK else 1)
+		return
+	if target == "stage11_barrels":
+		# v1.0.2 proof: the Stage 11 fix — poll until one of Boba's
+		# thrown barrels is AIRBORNE above his platform (y < 200),
+		# then shoot immediately, mid-throw
+		var waited3 := 0.0
+		var airborne := false
+		while waited3 < 9.0 and not airborne:
+			await get_tree().create_timer(0.05).timeout
+			waited3 += 0.05
+			for b in inst.get("_barrels"):
+				if (b["node"] as Node2D).position.y < 200.0:
+					airborne = true
+		await RenderingServer.frame_post_draw
+		var simg := get_viewport().get_texture().get_image()
+		var serr := simg.save_png(out)
+		print("SCREENSHOT stage11_barrels -> ", out, " err=", serr,
+			" airborne=", airborne, " barrels=", (inst.get("_barrels") as Array).size())
+		get_tree().quit(0 if serr == OK else 1)
 		return
 	if target == "story2":
 		# v1.0.0: second comic page

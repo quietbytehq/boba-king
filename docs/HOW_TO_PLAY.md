@@ -1,4 +1,4 @@
-# How to play — Boba King v1.0.0
+# How to play — Boba King v1.0.3
 
 **The story:** King Boba demanded a ransom Madhu couldn't pay, so he
 caged her and flew her to his mountain fortress. You're **Nugget** —
@@ -17,6 +17,17 @@ helps from above with supply drops.
    - **The hammer is your only weapon.** Grab a hammer pickup (12 s)
      to smash barrels and projectiles (+100/+50) — and it's the ONLY
      way to damage a boss. No hammer, no boss damage.
+   - **Throw the hammer, Thor-style (new in v1.0.2):** while the
+     hammer is up, press **X** or **J** (or **left-click**) to hurl
+     it. It spins in the direction you're facing for about 320 px,
+     then flies back to you — tracking you as you move — and you
+     catch it. A thrown hammer smashes and damages exactly what a
+     held one does (barrels, projectiles, bosses), once per pass —
+     it can hit again on the way back. One throw at a time, and
+     while it's away you can't smash by touch (it's not in your
+     hands!). The 12 s timer keeps ticking: if it runs out
+     mid-flight, the hammer still comes back but vanishes the
+     moment it reaches you instead of being caught.
    - **Conveyor belts carry you** at their own speed; walking adds on
      top. On a belt or Wajo's lift, stand still and you stand
      straight while the ride moves you.

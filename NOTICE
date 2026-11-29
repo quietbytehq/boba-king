@@ -5,6 +5,11 @@ This project is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 Asset credits
 -------------
+- Game logo / app icon (v1.0.1): supplied by the publisher
+  (assets/icons/app_icon.png, 1024x1024; snap/gui/icon.png and
+  snap/gui/boba-king.png, 512x512). It replaces the golden-gear
+  placeholder icon; the gear image itself remains in use as
+  in-stage scenery.
 - Character art (Boba King, Nugget, Madhu in cage, from v0.2.0 Wajo,
   Monee and Pacheki, from v0.3.0 Sprocket the Squirrel, and from
   v0.4.0 the Wrench Monkey) and the
@@ -14,11 +19,12 @@ Asset credits
   locally (green-screen removal with tools/make_assets.py).
 - Prop icons (barrel, banana, hammer, hearts, gears, toy cog, bolt, wrench, saw): drawn
   programmatically with Python/PIL by the project author (tools/make_assets.py).
-- Music: "Tropical Loop" by wipics, from OpenGameArt.org
-  (https://opengameart.org/node/100222), licensed CC0 / public domain.
-  Stereo 44.1 kHz, 17.83 s, looped in full (assets/audio/music_main.ogg,
-  converted from the original WAV). No attribution is required under
-  CC0; the credit is given anyway, with thanks.
+- Music: "Joyful Jungle" by MintoDog, from OpenGameArt.org
+  (https://opengameart.org/content/joyful-jungle), licensed CC0 /
+  public domain. Stereo 44.1 kHz, 85.7 s at 140 BPM, looped in full
+  (assets/audio/music_main.ogg, the author's own OGG file). No
+  attribution is required under CC0; the credit is given anyway,
+  with thanks. (Replaced "Tropical Loop" by wipics in v1.0.1.)
 - Sound effects (jump, banana, smash, hurt, roar, clear jingle, stinger,
   blip) and the retired v0.1.0-v0.4.0 music loop (music_start, no longer
   played): synthesised from scratch with Python (tools/make_audio.py).
@@ -45,7 +51,10 @@ Asset credits
 - Start-screen key art (v0.7.0): AI-generated poster illustration
   created for this project (2026-11-26), chosen by the project owner
   from three options; used as the static start-screen artwork
-  (assets/sprites/start_art.png, full composition, cover-fit in code).
+  (full composition, cover-fit in code). v1.0.1: a textless edit of
+  the poster (assets/sprites/start_art_clean.png) — the painted
+  title lettering was removed and the area repainted as scenery —
+  and the game title is now drawn in-engine over it.
 - Nugget jump poses (v0.7.0): two AI-generated single-pose
   illustrations (jump rise / fall) created for this project
   (2026-11-26), green-screen keyed locally (tools/make_assets.py).
@@ -72,11 +81,19 @@ Asset credits
   normalised texture set, scaled.
 - The Stage 1 helicopter (v1.0.0) is drawn in code from primitives
   (scripts/stage1.gd, HeliDrawer) — no image asset.
-- Fonts (assets/fonts/, added v0.6.1, via Google Fonts):
-  "Luckiest Guy" by Astigmatic — Apache License 2.0
-  (LICENSE-LuckiestGuy.txt), used for story/hint headlines.
-  "Fredoka" by The Fredoka Project Authors — SIL Open Font License
-  1.1 (OFL-Fredoka.txt), used for story/hint captions.
+- Fonts (assets/fonts/, via Google Fonts):
+  "Cinzel Decorative" by Natanael Gama — SIL Open Font License 1.1
+  (OFL-CinzelDecorative.txt), the display face for the game title,
+  stage/boss names, the ending headline and major overlay headings.
+  "Manrope" by The Manrope Project Authors — SIL Open Font License
+  1.1 (OFL-Manrope.txt), the UI face for the HUD, prompts, captions
+  and overlay body text; bundled as static Bold/SemiBold instances
+  (Manrope-Bold.ttf, Manrope-SemiBold.ttf) cut from the upstream
+  variable font with fontTools, because the variable font's
+  default instance is ExtraLight. (Both added in v1.0.1, replacing the
+  v0.6.1 pairing "Luckiest Guy" (Apache 2.0) and "Fredoka" (OFL
+  1.1), whose files were retired to _to_delete. The story comic
+  pages above were lettered with that earlier Fredoka build.)
 - Engine: Godot Engine (MIT License), https://godotengine.org
 
 Boba King, Nugget, Madhu, Wajo, Monee, Sprocket, the Wrench Monkeys, Pincha, the Pipe Python, Buggy, Sparky, the Grease Blob, Golu and the Forklift Mole are original characters. This game contains no

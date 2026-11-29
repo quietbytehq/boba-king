@@ -1,5 +1,140 @@
 # Changelog
 
+## 1.0.3 — 2026-11-28
+
+QA-sweep fixes: both defects found by the v1.0.2 bug hunt
+(docs/qa-report-v1.0.2.md) fixed at the root. No gameplay changes.
+
+- **BUG FIX — barrels sank through the ground corner when
+  rolling out of the world** (Stages 1, 4, 11 confirmed). In
+  `_update_barrels` (scripts/journey_stage.gd and the copies in
+  stages 1–3) the floor-support search window was ±4 px around a
+  platform's span, but the despawn margins are x < −40 /
+  x > 1320 — so a barrel rolling off the end of the ground lost
+  support ~36 px before it could despawn and free-fell
+  diagonally below the floor line while still partly on screen
+  (despawns measured at (−25, 776) vs the y=641 ground rest
+  height). Any platform flush with the world's edge (in practice
+  the ground, 0..1280) now keeps supporting a barrel out to the
+  despawn margin, so barrels leave the world at floor level;
+  interior ledges keep the tight window and barrels still drop
+  off them as before. Regression test:
+  tests/test_barrel_edge.gd (probe: tests/qa/test_qa_barrel_traj.gd
+  now passes — despawn at (−39, 641), max y 641).
+- **BUG FIX — one engine ERROR printed when the Stage 2 boss
+  was killed.** `_hit_sprocket_boss` in stage2.gd armed a 0.22 s
+  hit-flash tween whose callback lambda captured the boss
+  sprite; on the killing hit the sprite is freed at once, so the
+  lambda fired with a dead capture: "ERROR: Lambda capture at
+  index 0 was freed." The flash-restore tween is now armed only
+  when the boss survives the hit (a dead sprite needs no
+  restore). The identical latent pattern in journey_stage.gd's
+  `damage_boss` got the same guard (it never fired there — the
+  defeat fade keeps the sprite alive ~0.9 s — but the killing
+  hit no longer arms a sprite-capturing tween). Stage 3's
+  captain has no such tween; Stage 1 has no boss hit-flash.
+  Verified with tests/qa/test_qa_s2_boss_death.gd: the ERROR
+  line is gone; death, clear and transition still work.
+- **Housekeeping:** the QA hunt's probe tests moved from
+  tests/ to tests/qa/ so tools/test.sh (which globs
+  tests/test_*.gd) runs only the real suite again.
+- **Public release: the temporary god-mode dev feature is
+  REMOVED.** The F9/G god mode added in 1.0.1 as a marked
+  TEMP DEV FEATURE for glitch-hunting walkthroughs has been
+  taken out completely for the public release: the
+  `Game.god_mode` flag, F9/G toggle, signal and toast in
+  game_state.gd; the damage skip, pit-fall rescue and HUD
+  "GOD MODE" tag in stage1/2/3.gd and journey_stage.gd.
+  Damage, pit falls (fixed spawn + lost life) and the HUD are
+  back to their exact pre-1.0.1 behaviour. tests/test_god_mode.gd
+  retired to _to_delete/ with the feature.
+
+## 1.0.2 — 2026-11-28
+
+Playtest fixes: the Stage 11 final fight now works, and the
+hammer can be thrown, Thor-style.
+
+- **BUG FIX — Stage 11 Boba King threw nothing.** Root cause in
+  the barrel physics (`_update_barrels` in
+  scripts/journey_stage.gd, and the same code in stages 1–3): a
+  falling barrel switched to "resting" only when a physics frame
+  STARTED with its centre inside a ~3 px window just above the
+  floor. Boss-thrown barrels spawn ~100 px up and fall 7–13 px
+  per frame, so they stepped clean over the window on every
+  floor, fell through the stage and out of the world — Boba's
+  aimed double barrels (and Golu's mini-barrels in Stage 9)
+  vanished mid-air. Barrels placed already resting (Stages 1–3's
+  timer spawns) were unaffected, which is why only boss throws
+  disappeared. The fall now lands with a swept check (crossing
+  the floor's rest height lands the barrel). Verified on the
+  real Stage 11 scene: barrels land on Boba's platform and roll
+  at the player, his contact damage hurts, and the HP ≤ 2
+  barrel rain fires (tests/test_stage11_boba_attacks.gd).
+- **NEW — Thor-style hammer throw** (all 11 stages). While the
+  hammer is active, **X / J / left mouse click** (InputMap action
+  `throw_hammer`, gamepad X too) throws it: it spins horizontally
+  in Nugget's facing direction at 660 px/s up to ~320 px, then
+  reverses and homes back to his CURRENT position; on arrival he
+  catches it and can throw again. One flight at a time. A thrown
+  hammer damages exactly what contact hammer damage damages —
+  barrels (+100), bolts/wrenches/sparks (+50) and bosses (1 HP) —
+  with one hit per pass per target, so the outbound and return
+  passes can each land a hit but a single pass never
+  multi-triggers. While the hammer is in flight, contact
+  smashing is off (it is not in Nugget's hands). The hammer
+  timer keeps its existing rules and keeps ticking during the
+  flight; if it expires mid-flight, the hammer completes its
+  return and vanishes on arrival instead of being caught.
+  Held-hammer smashing is unchanged when not thrown. Covered by
+  tests/test_hammer_throw.gd (spawn, range, return, catch,
+  re-throw, exactly 1 HP off Boba per pass, barrel smash in
+  Stage 1, boss hits in Stages 2 and 3).
+- God mode (F9/G, TEMP DEV FEATURE) untouched, still present.
+- Screenshots: docs/screenshots/stage11-barrels.png (a barrel
+  mid-air in the final fight), hammer-throw.png and
+  hammer-return.png (the throw out and coming back).
+
+## 1.0.1 — 2026-11-28
+
+Owner-requested polish pass after the first v1.0.0 playtest: new
+fonts, an in-engine title, a HUD music button and a new jungle
+track. No gameplay changes.
+
+- **Fonts**: Luckiest Guy + Fredoka retired everywhere. Display
+  text (game title, stage intro cards, boss names, ending headline,
+  STAGE CLEAR / GAME OVER / PAUSED headings) now uses **Cinzel
+  Decorative**; all UI text (HUD, PRESS ANY KEY, prompts, pause
+  body, story hints, start footer/toasts) uses **Manrope**, with
+  letterspacing, dark outlines/shadows on HUD text, gold reserved
+  for titles/headings and white for values. Both fonts are OFL 1.1,
+  bundled in assets/fonts/ with their licences (see NOTICE).
+- **Title**: the start screen now uses a textless edit of the
+  poster (the painted "BOBA KING / THE GOLDEN GEAR" lettering was
+  removed and the area repainted as sky/dome/gears scenery) and
+  draws "BOBA KING" in-engine in two-tone gold Cinzel Decorative.
+  No subtitle ribbon.
+- **Music toggle in the HUD**: every stage (1–11) now shows the ♪
+  button at the top right of the HUD, left of the STAGE label —
+  same persisted setting as the M key and the start/pause buttons,
+  clickable mid-play without pausing.
+- **Music**: "Tropical Loop" replaced by **"Joyful Jungle" by
+  MintoDog** (OpenGameArt, CC0) — a bright 140 BPM jungle track,
+  85.7 s stereo, looped in full. SFX unchanged.
+- **Game logo**: the publisher-supplied Boba head logo is now the
+  app icon (assets/icons/app_icon.png, set in project.godot) and
+  the snap icon (snap/gui/icon.png + snap/gui/boba-king.png,
+  512x512, 182 kB), replacing the golden-gear placeholder icon.
+  The gear image itself stays — it is stage scenery in Stages 1–3.
+- **TEMP DEV FEATURE — remove before any public release/tag**: a
+  god mode for glitch-hunting walkthroughs. F9 (or G) toggles it
+  (default OFF every launch, never saved): no damage or death,
+  pit falls rescue Nugget onto his last safe ground, lives never
+  decrease; score/pickups/hammer/progression unaffected. A gold
+  "GOD MODE" tag shows on the stage HUD while it is on, with a
+  toast on toggle. Flag + checks live behind `Game.god_mode`
+  (scripts/game_state.gd) plus marked checks in stage1/2/3.gd and
+  journey_stage.gd; covered by tests/test_god_mode.gd.
+
 ## 1.0.0 — 2026-11-27
 
 THE FULL GAME. The story was replaced: no more Golden Gear / saw

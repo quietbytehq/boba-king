@@ -28,6 +28,8 @@ const SPEED := 260.0
 const JUMP_VEL := -540.0
 const GRAV := 1400.0
 const BARREL_SPEED := 110.0
+const HAMMER_FLY_SPEED := 660.0  # v1.0.2: thrown-hammer flight speed (px/s)
+const HAMMER_FLY_RANGE := 320.0  # v1.0.2: the throw flies this far, then returns
 const CLEAR_X := 1085.0
 # v0.8.0: conveyor belts carry Nugget. Each entry [x0, x1, feet_y,
 # speed]: the belt strips drawn in _build_platforms rest on these
@@ -68,6 +70,15 @@ var hearts: int = 3
 var score: int = 0
 var bananas: int = 0
 var _hammer_time: float = 0.0
+var _facing := 1.0  # v1.0.2: last horizontal facing (the throw direction)
+# v1.0.2: Thor-style thrown hammer — one flight at a time; see
+# _throw_hammer / _update_hammer_fly. While it is away, contact
+# smashing is off (the hammer is not in Nugget's hands).
+var _hammer_fly: Sprite2D = null
+var _hammer_fly_phase := "out"  # out | back
+var _hammer_fly_dir := 1.0
+var _hammer_fly_from := Vector2.ZERO
+var _hammer_fly_hits: Array = []  # targets already hit on this pass
 var _invuln: float = 0.0
 var _climbing: bool = false
 var _climb_ladder: Rect2  # v0.5.1: the ladder being climbed (sticky)
@@ -414,6 +425,11 @@ func _build_hud() -> void:
 	var stage := Game.chunky_label("STAGE 2", 30, Color(0.5, 0.95, 1.0))
 	stage.position = Vector2(1120, 12)
 	layer.add_child(stage)
+	# v1.0.1: music toggle in the HUD itself (left of the STAGE
+	# label), so the music can be flipped mid-play without pausing.
+	var mb := Game.make_music_button()
+	mb.position = Vector2(1050, 4)
+	layer.add_child(mb)
 	_hammer_label = Game.chunky_label("", 26, Color(1, 0.6, 0.3))
 	_hammer_label.position = Vector2(520, 52)
 	layer.add_child(_hammer_label)
@@ -853,6 +869,7 @@ func _physics_process(delta: float) -> void:
 	_update_pickups(delta)
 	_update_sprockets(delta)
 	_update_bolts(delta)
+	_update_hammer_fly(delta)
 
 func _update_player(delta: float) -> void:
 	if _invuln > 0.0:
@@ -865,6 +882,9 @@ func _update_player(delta: float) -> void:
 		_hammer_label.text = "HAMMER! %d" % int(ceil(_hammer_time))
 	else:
 		_hammer_label.text = ""
+	# v1.0.2: X / J throws the hammer, Thor-style (it flies back)
+	if Input.is_action_just_pressed("throw_hammer"):
+		_throw_hammer()
 
 	# v0.5.1 ladder rework (playtest note: "the last ladder climb is not
 	# working"): while climbing, the ladder is STICKY — the overlapping
@@ -937,6 +957,7 @@ func _update_player(delta: float) -> void:
 			Game.play_sfx(self, "sfx_jump", -6.0)
 	player.velocity = v
 	if v.x != 0.0:
+		_facing = -1.0 if v.x < 0.0 else 1.0
 		_hero_sprite.flip_h = v.x < 0.0
 	player.move_and_slide()
 	player.position.x = clampf(player.position.x, 24.0, W - 24.0)
@@ -956,7 +977,14 @@ func _update_barrels(delta: float) -> void:
 		# find support platform under the barrel
 		var support := -1.0
 		for r in PLATFORMS:
-			if pos.x >= r.position.x - 4.0 and pos.x <= r.position.x + r.size.x + 4.0:
+			# v1.0.3 QA BUG 1: same fix as journey_stage.gd — a
+			# platform flush with the world's edge (the ground,
+			# 0..1280) supports a barrel out to the despawn margin
+			# (-40 / 1320), so a barrel rolling off the end leaves
+			# at floor level instead of sinking through the corner.
+			var ext_l := 36.0 if r.position.x <= 0.0 else 0.0
+			var ext_r := 36.0 if r.position.x + r.size.x >= 1280.0 else 0.0
+			if pos.x >= r.position.x - 4.0 - ext_l and pos.x <= r.position.x + r.size.x + 4.0 + ext_r:
 				var top := r.position.y - 23.0
 				if pos.y <= top + 2.0 and (support < 0.0 or top < support):
 					support = top
@@ -969,13 +997,21 @@ func _update_barrels(delta: float) -> void:
 			b["vy"] = float(b["vy"]) + GRAV * 0.7 * delta
 			pos.y += float(b["vy"]) * delta
 			pos.x += float(b.get("dir", -1.0)) * BARREL_SPEED * 0.4 * delta
+			# v1.0.2: swept landing — same root-cause fix as
+			# journey_stage.gd (a falling barrel steps over the old
+			# ~3 px landing window and tunnels through the floor;
+			# if this frame's fall crossed the support surface,
+			# land on it instead).
+			if support >= 0.0 and pos.y >= support:
+				pos.y = support
+				b["vy"] = 0.0
 		sp.position = pos
 		if pos.x < -40.0 or pos.x > 1320.0 or pos.y > 780.0:
 			dead.append(b)
 			continue
 		# player interaction
 		if player and pos.distance_to(player.position + Vector2(0, -24)) < 46.0:
-			if _hammer_time > 0.0:
+			if _hammer_held():
 				dead.append(b)
 				_add_score(100, pos)
 				_shake = 0.25
@@ -1168,7 +1204,7 @@ func _update_sprockets(delta: float) -> void:
 		# with the hammer up, contact DAMAGES HIM (hammer-only rule)
 		if player and not _finished:
 			if sp.position.distance_to(player.position + Vector2(0, -24)) < 44.0:
-				if bool(sk.get("boss", false)) and _hammer_time > 0.0 and float(sk.get("hit_cd", 0.0)) <= 0.0:
+				if bool(sk.get("boss", false)) and _hammer_held() and float(sk.get("hit_cd", 0.0)) <= 0.0:
 					_hit_sprocket_boss(i)
 				elif _invuln <= 0.0:
 					_hurt_player(-1 if sp.position.x > player.position.x else 1)
@@ -1189,11 +1225,19 @@ func _hit_sprocket_boss(idx: int) -> void:
 	_burst(sp.position)
 	_popup(sp.position + Vector2(-24, -110), "HIT! %d HP LEFT" % int(sk["hp"]), Color(1, 0.6, 0.4), 26)
 	sp.modulate = Color(2.2, 0.7, 0.7)
-	var tw := create_tween()
-	tw.tween_interval(0.22)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(sp):
-			sp.modulate = Color.WHITE)
+	# v1.0.3 QA BUG 2: arm the flash-restore tween only when the
+	# boss SURVIVES the hit. On the killing hit the sprite is
+	# queue_free()d below, and the lambda firing 0.22 s later with
+	# a freed capture printed "ERROR: Lambda capture at index 0
+	# was freed" (the is_instance_valid check inside the lambda
+	# cannot help — Godot validates captures before the body
+	# runs). A dead sprite needs no restore anyway.
+	if int(sk["hp"]) > 0:
+		var tw := create_tween()
+		tw.tween_interval(0.22)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(sp):
+				sp.modulate = Color.WHITE)
 	if int(sk["hp"]) <= 0:
 		sk["dead"] = true
 		_add_score(500, sp.position)
@@ -1243,7 +1287,7 @@ func _update_bolts(delta: float) -> void:
 			dead.append(b)
 			continue
 		if player and pos.distance_to(player.position + Vector2(0, -24)) < 38.0:
-			if _hammer_time > 0.0:
+			if _hammer_held():
 				dead.append(b)
 				_add_score(50, pos)
 				Game.play_sfx(self, "sfx_smash", -4.0)
@@ -1256,6 +1300,107 @@ func _update_bolts(delta: float) -> void:
 		if b["shadow"] != null:
 			(b["shadow"] as Node).queue_free()
 		_bolts.erase(b)
+
+# ---------------- v1.0.2: Thor-style hammer throw ----------------
+## Same rules as the journey framework (scripts/journey_stage.gd):
+## X / J (or a left click) throws the hammer while it is up; it
+## spins out up to HAMMER_FLY_RANGE px in Nugget's facing
+## direction, then homes back to his CURRENT position and is
+## caught. One hit per pass per target; the timer keeps running —
+## if it expires mid-flight the hammer completes its return and
+## vanishes on arrival instead of being caught. While it is away,
+## contact smashing is off (see _hammer_held). A thrown hammer
+## smashes barrels and bolts and damages the boss Sprocket,
+## exactly what contact hammer damage damages in this stage.
+
+func _hammer_held() -> bool:
+	## Contact smashing needs the hammer IN HAND.
+	return _hammer_time > 0.0 and _hammer_fly == null
+
+func _throw_hammer() -> void:
+	if _finished or player == null or _hammer_time <= 0.0 or _hammer_fly != null:
+		return
+	_hammer_fly = Sprite2D.new()
+	_hammer_fly.name = "ThrownHammer"
+	_hammer_fly.texture = load("res://assets/icons/hammer.png")
+	_hammer_fly.scale = Vector2.ONE * (44.0 / _hammer_fly.texture.get_height())
+	_hammer_fly.position = player.position + Vector2(0, -24)
+	_world.add_child(_hammer_fly)
+	_hammer_fly_phase = "out"
+	_hammer_fly_dir = _facing
+	_hammer_fly_from = _hammer_fly.position
+	_hammer_fly_hits.clear()
+	Game.play_sfx(self, "sfx_blip", -4.0)
+
+func _update_hammer_fly(delta: float) -> void:
+	if _hammer_fly == null:
+		return
+	_hammer_fly.rotation += _hammer_fly_dir * 13.0 * delta  # spin
+	if _hammer_fly_phase == "out":
+		_hammer_fly.position.x += _hammer_fly_dir * HAMMER_FLY_SPEED * delta
+		if absf(_hammer_fly.position.x - _hammer_fly_from.x) >= HAMMER_FLY_RANGE:
+			_hammer_fly_phase = "back"
+			_hammer_fly_hits.clear()  # the return pass may hit again
+	else:
+		var target := _hammer_fly_from
+		if player != null:
+			target = player.position + Vector2(0, -24)
+		_hammer_fly.position = _hammer_fly.position.move_toward(target, HAMMER_FLY_SPEED * delta)
+		if _hammer_fly.position.distance_to(target) < 24.0:
+			# Caught — or, if the timer expired mid-flight, it just
+			# vanishes on arrival; either way the flight is over and
+			# _hammer_time alone gates any further throw.
+			_hammer_fly.queue_free()
+			_hammer_fly = null
+			return
+	_hammer_fly_check_hits()
+
+func _hammer_fly_check_hits() -> void:
+	var fp := _hammer_fly.position
+	# barrels — same reward as a contact smash
+	var dead: Array[Dictionary] = []
+	for b in _barrels:
+		var sp: Sprite2D = b["node"]
+		if _hammer_fly_hits.has(sp.get_instance_id()):
+			continue
+		if fp.distance_to(sp.position) < 44.0:
+			_hammer_fly_hits.append(sp.get_instance_id())
+			dead.append(b)
+			_add_score(100, sp.position)
+			_shake = 0.25
+			Game.play_sfx(self, "sfx_smash", -2.0)
+			_burst(sp.position)
+	for b in dead:
+		(b["node"] as Node).queue_free()
+		_barrels.erase(b)
+	# bolts — same reward as a contact smash
+	var dead_b: Array[Dictionary] = []
+	for b in _bolts:
+		var spb: Sprite2D = b["node"]
+		if _hammer_fly_hits.has(spb.get_instance_id()):
+			continue
+		if fp.distance_to(spb.position) < 40.0:
+			_hammer_fly_hits.append(spb.get_instance_id())
+			dead_b.append(b)
+			_add_score(50, spb.position)
+			Game.play_sfx(self, "sfx_smash", -4.0)
+			_burst(spb.position)
+	for b in dead_b:
+		(b["node"] as Node).queue_free()
+		if b["shadow"] != null:
+			(b["shadow"] as Node).queue_free()
+		_bolts.erase(b)
+	# the boss Sprocket — same rule as contact (hammer-only, hit cd)
+	for i in _sprockets.size():
+		var sk: Dictionary = _sprockets[i]
+		if not bool(sk.get("boss", false)) or bool(sk.get("dead", false)):
+			continue
+		var sp2: Sprite2D = sk["node"]
+		if _hammer_fly_hits.has(sp2.get_instance_id()):
+			continue
+		if fp.distance_to(sp2.position) < 48.0 and float(sk.get("hit_cd", 0.0)) <= 0.0:
+			_hammer_fly_hits.append(sp2.get_instance_id())
+			_hit_sprocket_boss(i)
 
 func _build_lift() -> void:
 	# Wajo's pulley lift: a real physics platform (AnimatableBody2D on the
@@ -1370,7 +1515,7 @@ func _show_overlay(title: String, body: String, any_key: bool) -> void:
 	dim.color = Color(0.05, 0.02, 0.12, 0.72)
 	dim.size = Vector2(1280, 720)
 	_overlay.add_child(dim)
-	var t := Game.chunky_label(title, 72, Color(1, 0.8, 0.2))
+	var t := Game.display_label(title, 72, Color(1, 0.8, 0.2))
 	t.position = Vector2(330, 250)
 	t.size = Vector2(620, 90)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1413,6 +1558,12 @@ func _game_over() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _finished:
+		# v1.0.2: a left click throws the hammer too. Clicks on HUD
+		# buttons are consumed by the GUI before they can reach this
+		# handler, so the ♪ button never throws by accident.
+		if event is InputEventMouseButton and event.pressed \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_throw_hammer()
 		return
 	var pressed: bool = (event is InputEventKey and event.pressed and not event.echo) \
 		or (event is InputEventMouseButton and event.pressed) \

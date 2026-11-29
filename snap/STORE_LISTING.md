@@ -15,8 +15,8 @@
   barrels, barrel rain). The hammer is your only weapon; Wajo keeps you
   supplied with parachute drops — hammers before bosses, hearts when
   you're hurt. Beat the King and Madhu is finally free. Conveyor belts
-  carry you as you ride them, a stereo royalty-free tropical track
-  ("Tropical Loop" by wipics, CC0) plays throughout — press M or the ♪
+  carry you as you ride them, a stereo royalty-free jungle track
+  ("Joyful Jungle" by MintoDog, CC0) plays throughout — press M or the ♪
   button any time to toggle the music.
 - **Links:** Repo and issues: https://github.com/quietbytehq/boba-king
 - **Screenshots to upload:** docs/screenshots/start-screen.png,

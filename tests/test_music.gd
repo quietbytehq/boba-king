@@ -113,5 +113,37 @@ func _process(_delta: float) -> bool:
 						"button shows the OFF state (slash) after the click")
 					btn.pressed.emit()
 					_check(bool(g.music_enabled), "button click toggles the music back on")
+				# v1.0.1: on to the in-stage HUD button (Stage 1).
+				_stage.queue_free()
+				_step = 3
+				_stamp()
+		3:
+			# wait for the start screen to actually free, then load
+			# Stage 1 (its HUD builds in the deferred _ready()).
+			if not is_instance_valid(_stage) or _expired(10.0):
+				var ps1 := load("res://scenes/stage1.tscn") as PackedScene
+				_stage = ps1.instantiate()
+				root.add_child(_stage)
+				_step = 4
+				_stamp()
+		4:
+			# v1.0.1: every stage HUD carries its own ♪ button so the
+			# music can be flipped mid-play, no pause needed.
+			if _find_button(_stage) != null or _expired(15.0):
+				var btn := _find_button(_stage)
+				_check(btn != null, "stage 1 HUD carries a music button")
+				if btn != null:
+					_check(not paused, "stage is not paused while its HUD button is used")
+					var slash := btn.get_node_or_null("Slash")
+					_check(slash != null and not (slash as Label).visible,
+						"stage button shows the ON state (no slash) while music is on")
+					btn.pressed.emit()
+					_check(not bool(g.music_enabled), "stage button click toggles the music off")
+					_check(AudioServer.is_bus_mute(g.music_bus_index()),
+						"stage button click mutes the Music bus")
+					_check(slash != null and (slash as Label).visible,
+						"stage button shows the OFF state (slash) after the click")
+					btn.pressed.emit()
+					_check(bool(g.music_enabled), "stage button click toggles the music back on")
 				_finish()
 	return false

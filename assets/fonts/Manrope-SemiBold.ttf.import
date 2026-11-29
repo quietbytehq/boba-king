@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://t8vvx0op3lgl"
-path="res://.godot/imported/Fredoka.ttf-38db4f924b441151c6642ef65fe93e1f.fontdata"
+uid="uid://brhl85ja7vkd2"
+path="res://.godot/imported/Manrope-SemiBold.ttf-ad9c2cc167835f15a5f001a7d7362650.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/Fredoka.ttf"
-dest_files=["res://.godot/imported/Fredoka.ttf-38db4f924b441151c6642ef65fe93e1f.fontdata"]
+source_file="res://assets/fonts/Manrope-SemiBold.ttf"
+dest_files=["res://.godot/imported/Manrope-SemiBold.ttf-ad9c2cc167835f15a5f001a7d7362650.fontdata"]
 
 [params]
 

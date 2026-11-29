@@ -1,5 +1,87 @@
 # CHECKPOINT — Boba King
 
+## 2026-11-28 — v1.0.3 QA-sweep fixes (built, workspace only)
+
+- [x] QA BUG 1: barrels sank through the ground corner rolling
+      out of the world (support window ±4 px vs despawn margin
+      −40/1320). Edge-flush platforms (the ground) now support
+      barrels out to the despawn margin in _update_barrels —
+      journey_stage.gd + stage1/2/3.gd copies. Probe before:
+      despawn (−18, 767) S4 / (−25, 776) S1; after: (−39, 641) /
+      (−38, 641), max y 641, RESULT PASS
+- [x] New suite regression test tests/test_barrel_edge.gd
+- [x] QA BUG 2: Stage 2 boss kill printed "ERROR: Lambda
+      capture at index 0 was freed" (hit-flash tween outlived
+      the freed sprite). Restore tween now armed only on
+      non-lethal hits in stage2.gd _hit_sprocket_boss; identical
+      latent pattern fixed in journey_stage.gd damage_boss.
+      stage3/stage1 checked clean. Probe re-run: boss died
+      t=7.9 s, no ERROR after
+- [x] Housekeeping: QA probes moved to tests/qa/ (.tscn script
+      paths updated); test.sh runs only the real suite
+- [x] God mode (F9/G, TEMP DEV FEATURE) REMOVED for the
+      public release: flag/toggle/signal/toast out of
+      game_state.gd; damage skip, pit rescue + _last_safe_pos
+      and HUD tag out of stage1/2/3.gd + journey_stage.gd;
+      pre-1.0.1 behaviour restored; tests/test_god_mode.gd
+      retired to _to_delete/; test_barrel_edge.gd uses a long
+      _invuln instead. Grep over scripts/ + scenes/ +
+      project.godot: no god_mode left
+- [x] Version 1.0.3 synced: project.godot, snapcraft.yaml,
+      start footer, CHANGELOG, README, HANDOFF, CHECKPOINT,
+      docs/HOW_TO_PLAY.md
+
+## 2026-11-28 — v1.0.2 Stage 11 fix + hammer throw (built, workspace only)
+
+- [x] BUG: Stage 11 Boba threw nothing — root cause was the
+      ~3 px landing window in _update_barrels (journey_stage.gd
+      + stages 1–3 copies): boss-thrown barrels tunnelled
+      through every floor out of the world. Swept landing fix
+      applied in all four copies
+- [x] Verified on the REAL Stage 11 scene
+      (tests/test_stage11_boba_attacks.gd): barrels thrown,
+      LAND on the top platform, move toward the player, Boba
+      CONTACT damage hurts, barrel rain fires at HP ≤ 2
+- [x] FEATURE: Thor-style hammer throw in ALL stages (journey
+      framework + stages 1–3): X / J / left click (InputMap
+      "throw_hammer" in game_state.gd _setup_input, gamepad X),
+      660 px/s spin flight, ~320 px range, homing return to
+      Nugget's current position, catch + re-throw, one hit per
+      pass per target, contact smashing OFF while in flight
+      (_hammer_held gate), timer keeps ticking — expiry
+      mid-flight = completes return, vanishes on arrival
+- [x] tests/test_hammer_throw.gd: spawn/range/return/catch/
+      re-throw, exactly 1 HP off S11 Boba on the outbound pass,
+      S1 barrel smashed mid-flight (+100), S2 Sprocket and S3
+      Captain each lose 1 HP to a throw
+- [x] Screenshots: docs/screenshots/stage11-barrels.png,
+      hammer-throw.png, hammer-return.png (visually checked)
+- [x] God mode (F9/G) untouched; version 1.0.2 synced:
+      project.godot, snapcraft.yaml, start footer, CHANGELOG,
+      README, HANDOFF, CHECKPOINT, docs/HOW_TO_PLAY.md
+
+## 2026-11-28 — v1.0.1 polish pass (built, workspace only)
+
+- [x] Fonts: Cinzel Decorative (display) + Manrope (UI) bundled
+      with OFL licences; Luckiest Guy/Fredoka retired to
+      _to_delete/v1.0.1-retired/; NOTICE credits updated
+- [x] Title: start_art_clean.png (textless poster edit) +
+      in-engine two-tone gold "BOBA KING" (GameTitle), no ribbon;
+      old start_art.png retired; test_scenes_load updated
+- [x] ♪ HUD button in all 11 stages at (1050, 4), left of the
+      STAGE label; test_music extended with Stage 1 HUD clicks
+- [x] Music: "Joyful Jungle" by MintoDog (CC0) replaces
+      "Tropical Loop" (archived in _to_delete/v1.0.1-retired/)
+- [x] Logo: publisher-supplied Boba head wired as app icon
+      (assets/icons/app_icon.png + project.godot) and snap icon
+      (snap/gui/icon.png + boba-king.png, 512, 182 kB);
+      golden_gear.png kept (it is stage scenery in Stages 1–3)
+- [x] TEMP god mode (F9/G, default off, HUD tag + toast, pit
+      rescue; tests/test_god_mode.gd) — REMOVED in the v1.0.3
+      public-release pass (see the v1.0.3 section at the top)
+- [x] Version 1.0.1 synced: project.godot, snapcraft.yaml, start
+      footer, CHANGELOG, README, HANDOFF, CHECKPOINT
+
 ## 2026-11-27 — v1.0.0 the full ransom-story game (built, workspace only)
 
 - [x] New story everywhere: ransom/kidnap/helicopter/fortress; the

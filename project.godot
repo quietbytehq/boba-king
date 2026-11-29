@@ -11,10 +11,10 @@ config_version=5
 [application]
 
 config/name="Boba King"
-config/version="1.0.0"
+config/version="1.0.3"
 run/main_scene="res://scenes/start_screen.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/icon="res://assets/icons/golden_gear.png"
+config/icon="res://assets/icons/app_icon.png"
 
 [audio]
 
