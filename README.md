@@ -13,6 +13,18 @@ and Madhu is finally free. All the way, **Wajo supports Nugget with
 parachute supply drops** — hammers before every boss, hearts when
 he's hurt, burgers when he's not.
 
+## Screenshots
+
+| Title screen | Stage 1 — Burger Factory |
+|---|---|
+| ![Title screen](docs/screenshots/start-screen.png) | ![Stage 1](docs/screenshots/stage1.png) |
+| **Stage 5** | **Stage 11 — Kong's Fortress** |
+| ![Stage 5](docs/screenshots/stage5.png) | ![Stage 11](docs/screenshots/stage11.png) |
+| **The hammer throw** | **The ending** |
+| ![Hammer throw](docs/screenshots/hammer-throw.png) | ![Madhu is free](docs/screenshots/ending.png) |
+
+How to play: [docs/HOW_TO_PLAY.md](docs/HOW_TO_PLAY.md).
+
 ## This build (v1.0.3) — QA-sweep fixes
 
 Both defects from the v1.0.2 QA bug hunt
